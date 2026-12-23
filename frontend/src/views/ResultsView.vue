@@ -9,7 +9,7 @@
 
     <template v-else-if="quoteStore.hasQuotes">
       <div v-if="quoteStore.campaignActive" class="campaign-info">
-        ¡Campaña activa! CHECK24 cubre el {{ quoteStore.discountPercentage }}% del precio
+        ¡Campaña activa! La compañía de comparación cubre el {{ quoteStore.discountPercentage }}% del precio
       </div>
 
       <QuoteTable 

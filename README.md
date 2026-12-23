@@ -33,4 +33,4 @@ Esta aplicación permite comparar precios de seguros de coche entre diferentes p
 5. Configura tu servidor web para que el DocumentRoot apunte a `/public`
 
 ## Uso
-- Accede a la web, rellena el formulario y compara precios de seguro de coche en segundos.
+- Accede a la web, rellena el formulario y compara precios de seguro de coche en segundos. [Ir a la app](https://comparator.danielsoltero.com/client/)

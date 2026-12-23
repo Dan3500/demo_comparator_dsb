@@ -50,3 +50,7 @@ composer.phar
 ###> Logs ###
 *.log
 ###< Logs ###
+
+###> Documentos privados ###
+/docs/prueba_tecnica.pdf
+###< Documentos privados ###

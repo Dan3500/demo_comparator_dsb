@@ -28,9 +28,22 @@ Esta aplicación permite comparar precios de seguros de coche entre diferentes p
    ```
 4. Instala dependencias frontend:
    ```bash
-   cd frontend && npm install && npm run build
+   cd frontend && pnpm install && pnpm build
    ```
 5. Configura tu servidor web para que el DocumentRoot apunte a `/public`
+
+## Desarrollo y tests
+Requisitos: PHP 8.4+, Node 24+ y pnpm.
+
+```bash
+vendor/bin/phpunit                    # tests del backend
+cd frontend
+pnpm dev                              # http://localhost:5173/client/
+pnpm exec vitest run                  # tests del frontend
+pnpm lint                             # ESLint
+```
+
+En desarrollo, Vite redirige `/api` a `http://comparador_seguro_coches.test` (con Herd: `herd link comparador_seguro_coches`). En `.env.local`, `PROVIDER_BASE_URL` debe apuntar a esa misma URL.
 
 ## Uso
 - Accede a la web, rellena el formulario y compara precios de seguro de coche en segundos. [Ir a la app](https://comparator.danielsoltero.com/client/)

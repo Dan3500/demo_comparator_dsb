@@ -1,5 +1,8 @@
 <template>
-  <form class="quote-form" @submit.prevent="handleSubmit">
+  <form
+    class="quote-form"
+    @submit.prevent="handleSubmit"
+  >
     <div class="form-group">
       <label for="driverBirthday">Fecha de nacimiento del conductor *</label>
       <input
@@ -9,19 +12,37 @@
         required
         :max="maxDate"
         :min="minDate"
-      />
-      <span v-if="errors.driverBirthday" class="field-error">{{ errors.driverBirthday }}</span>
+      >
+      <span
+        v-if="errors.driverBirthday"
+        class="field-error"
+      >{{ errors.driverBirthday }}</span>
     </div>
 
     <div class="form-group">
       <label for="carType">Tipo de vehículo *</label>
-      <select id="carType" v-model="quoteStore.form.carType" required>
-        <option value="">Selecciona...</option>
-        <option value="turismo">Turismo</option>
-        <option value="suv">SUV</option>
-        <option value="compacto">Compacto</option>
+      <select
+        id="carType"
+        v-model="quoteStore.form.carType"
+        required
+      >
+        <option value="">
+          Selecciona...
+        </option>
+        <option value="turismo">
+          Turismo
+        </option>
+        <option value="suv">
+          SUV
+        </option>
+        <option value="compacto">
+          Compacto
+        </option>
       </select>
-      <span v-if="errors.carType" class="field-error">{{ errors.carType }}</span>
+      <span
+        v-if="errors.carType"
+        class="field-error"
+      >{{ errors.carType }}</span>
     </div>
 
     <div class="form-group">
@@ -29,23 +50,26 @@
       <div class="radio-group">
         <label class="radio-label">
           <input
-            type="radio"
             v-model="quoteStore.form.carUse"
+            type="radio"
             value="privado"
             required
-          />
+          >
           Privado
         </label>
         <label class="radio-label">
           <input
-            type="radio"
             v-model="quoteStore.form.carUse"
+            type="radio"
             value="comercial"
-          />
+          >
           Comercial
         </label>
       </div>
-      <span v-if="errors.carUse" class="field-error">{{ errors.carUse }}</span>
+      <span
+        v-if="errors.carUse"
+        class="field-error"
+      >{{ errors.carUse }}</span>
     </div>
 
     <button 

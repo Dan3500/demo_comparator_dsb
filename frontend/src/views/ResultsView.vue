@@ -1,14 +1,25 @@
 <template>
   <div class="results">
-    <button class="back-btn" @click="goBack">← Volver al formulario</button>
+    <button
+      class="back-btn"
+      @click="goBack"
+    >
+      ← Volver al formulario
+    </button>
 
-    <div v-if="quoteStore.noOffersAvailable" class="no-offers">
+    <div
+      v-if="quoteStore.noOffersAvailable"
+      class="no-offers"
+    >
       <h2>No hay ofertas disponibles</h2>
       <p>Los proveedores no han podido procesar tu solicitud.</p>
     </div>
 
     <template v-else-if="quoteStore.hasQuotes">
-      <div v-if="quoteStore.campaignActive" class="campaign-info">
+      <div
+        v-if="quoteStore.campaignActive"
+        class="campaign-info"
+      >
         ¡Campaña activa! La compañía de comparación cubre el {{ quoteStore.discountPercentage }}% del precio
       </div>
 
@@ -19,10 +30,16 @@
         @toggle-sort="quoteStore.toggleSortOrder"
       />
 
-      <div v-if="quoteStore.errors.length" class="provider-errors">
+      <div
+        v-if="quoteStore.errors.length"
+        class="provider-errors"
+      >
         <h4>Hay algunos proveedores no respondieron:</h4>
         <ul>
-          <li v-for="error in quoteStore.errors" :key="error.provider">
+          <li
+            v-for="error in quoteStore.errors"
+            :key="error.provider"
+          >
             {{ error.provider }}: {{ error.error }}
           </li>
         </ul>

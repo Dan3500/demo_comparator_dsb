@@ -2,7 +2,10 @@
   <div id="app">
     <header class="header">
       <h1>Comparador de Seguros de coche - Daniel Soltero</h1>
-      <p v-if="quoteStore.campaignActive" class="campaign-badge">
+      <p
+        v-if="quoteStore.campaignActive"
+        class="campaign-badge"
+      >
         ¡Campaña activa! 5% de descuento
       </p>
     </header>

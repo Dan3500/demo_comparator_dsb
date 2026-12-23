@@ -2,7 +2,10 @@
   <div class="home">
     <QuoteForm @submit="handleSubmit" />
     
-    <div v-if="quoteStore.errorMessage" class="error-message">
+    <div
+      v-if="quoteStore.errorMessage"
+      class="error-message"
+    >
       {{ quoteStore.errorMessage }}
     </div>
   </div>

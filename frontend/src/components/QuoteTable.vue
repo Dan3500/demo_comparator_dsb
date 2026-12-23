@@ -2,7 +2,10 @@
   <div class="quote-table-container">
     <div class="table-header">
       <h3>Cotizaciones disponibles</h3>
-      <button class="sort-btn" @click="emit('toggleSort')">
+      <button
+        class="sort-btn"
+        @click="emit('toggleSort')"
+      >
         Ordenar por precio: {{ sortOrder === 'asc' ? '↑ Menor a mayor' : '↓ Mayor a menor' }}
       </button>
     </div>
@@ -12,7 +15,9 @@
         <tr>
           <th>Proveedor</th>
           <th>Precio (EUR)</th>
-          <th v-if="campaignActive">Precio con descuento (EUR)</th>
+          <th v-if="campaignActive">
+            Precio con descuento (EUR)
+          </th>
           <th>Nota</th>
         </tr>
       </thead>
@@ -26,11 +31,17 @@
           <td :class="{ 'strikethrough': campaignActive }">
             {{ formatPrice(quote.price) }}
           </td>
-          <td v-if="campaignActive" class="discounted-price">
+          <td
+            v-if="campaignActive"
+            class="discounted-price"
+          >
             {{ formatPrice(quote.discounted_price) }}
           </td>
           <td>
-            <span v-if="quote.is_cheapest" class="cheapest-badge">
+            <span
+              v-if="quote.is_cheapest"
+              class="cheapest-badge"
+            >
               ⭐ Más barato
             </span>
           </td>

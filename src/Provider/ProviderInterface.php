@@ -2,9 +2,14 @@
 
 namespace App\Provider;
 
+use Symfony\Contracts\HttpClient\ResponseInterface;
+
 /**
  * Interface for insurance quote providers.
  * Implement this interface to add new providers (OCP).
+ *
+ * Requesting and reading are separate steps so that all providers can be
+ * called in parallel: start every request first, then read the responses.
  */
 interface ProviderInterface
 {
@@ -14,13 +19,12 @@ interface ProviderInterface
     public function getName(): string;
 
     /**
-     * Fetch a quote from the provider.
-     * Returns the price or throws an exception on failure.
+     * Start the quote request without waiting for the response.
      */
-    public function fetchQuote(int $driverAge, string $carType, string $carUse): float;
+    public function requestQuote(int $driverAge, string $carType, string $carUse): ResponseInterface;
 
     /**
-     * Get the response time of the last request in milliseconds.
+     * Wait for the response and return the price, or throw an exception on failure.
      */
-    public function getLastResponseTimeMs(): float;
+    public function readQuote(ResponseInterface $response): float;
 }

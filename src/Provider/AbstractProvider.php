@@ -2,51 +2,46 @@
 
 namespace App\Provider;
 
-use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
- * AbstractProvider provides common functionality for all providers, such as making HTTP requests and measuring response times.
+ * AbstractProvider provides common functionality for all providers: starting the HTTP request and checking the response.
  * Each provider implementation must define how to build the request and parse the response.
  */
 abstract class AbstractProvider implements ProviderInterface
 {
     protected const TIMEOUT = 10.0;
-    protected float $lastResponseTimeMs = 0;
 
     public function __construct(
         protected readonly HttpClientInterface $httpClient,
     ) {
     }
 
-    public function getLastResponseTimeMs(): float
-    {
-        return $this->lastResponseTimeMs;
-    }
-
     abstract public function getName(): string;
-    abstract public function fetchQuote(int $driverAge, string $carType, string $carUse): float;
     abstract protected function getUrl(): string;
     abstract protected function buildRequestOptions(int $driverAge, string $carType, string $carUse): array;
-    abstract protected function parseResponse(\Symfony\Contracts\HttpClient\ResponseInterface $response): float;
+    abstract protected function parseResponse(ResponseInterface $response): float;
 
-    protected function doRequest(int $driverAge, string $carType, string $carUse): float
+    public function requestQuote(int $driverAge, string $carType, string $carUse): ResponseInterface
     {
-        $startTime = microtime(true);
+        // "timeout" only limits inactivity; "max_duration" limits the whole request
         $options = array_merge(
-            ['timeout' => self::TIMEOUT],
+            ['timeout' => self::TIMEOUT, 'max_duration' => self::TIMEOUT],
             $this->buildRequestOptions($driverAge, $carType, $carUse)
         );
 
+        return $this->httpClient->request('POST', $this->getUrl(), $options);
+    }
+
+    public function readQuote(ResponseInterface $response): float
+    {
         try {
-            $response = $this->httpClient->request('POST', $this->getUrl(), $options);
             $statusCode = $response->getStatusCode();
         } catch (TransportExceptionInterface $e) {
-            $this->lastResponseTimeMs = round((microtime(true) - $startTime) * 1000, 2);
-            throw new \RuntimeException('Request timeout: provider took longer than ' . self::TIMEOUT . ' seconds');
+            throw new \RuntimeException('Request timeout: provider took longer than ' . self::TIMEOUT . ' seconds', previous: $e);
         }
-
-        $this->lastResponseTimeMs = round((microtime(true) - $startTime) * 1000, 2);
 
         if ($statusCode !== 200) {
             throw new \RuntimeException("HTTP {$statusCode}");

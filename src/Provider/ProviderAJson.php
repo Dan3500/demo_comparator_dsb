@@ -27,11 +27,6 @@ class ProviderAJson extends AbstractProvider
         return 'provider-a';
     }
 
-    public function fetchQuote(int $driverAge, string $carType, string $carUse): float
-    {
-        return $this->doRequest($driverAge, $carType, $carUse);
-    }
-
     protected function getUrl(): string
     {
         return $this->baseUrl . '/provider-a/quote';

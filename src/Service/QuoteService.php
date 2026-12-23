@@ -7,6 +7,7 @@ use App\Provider\ProviderInterface;
 use App\Validator\QuoteRequestValidator;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 class QuoteService
 {
@@ -46,19 +47,30 @@ class QuoteService
 
         $quotes = [];
         $errors = [];
+        $pending = [];
 
+        // Start every request before reading any response, so providers run in parallel
         foreach ($this->providers as $provider) {
             $this->logger->debug('Calling provider', [
                 'provider' => $provider->getName(),
             ]);
 
             try {
-                $price = $provider->fetchQuote($driverAge, $request->carType, $request->carUse);
+                $response = $provider->requestQuote($driverAge, $request->carType, $request->carUse);
+                $pending[] = [$provider, $response];
+            } catch (\Exception $e) {
+                $errors[] = $this->providerError($provider, $e);
+            }
+        }
+
+        foreach ($pending as [$provider, $response]) {
+            try {
+                $price = $provider->readQuote($response);
 
                 $this->logger->info('Provider responded successfully', [
                     'provider' => $provider->getName(),
                     'price' => $price,
-                    'response_time_ms' => $provider->getLastResponseTimeMs(),
+                    'response_time_ms' => $this->responseTimeMs($response),
                 ]);
 
                 $quotes[] = [
@@ -68,16 +80,7 @@ class QuoteService
                     'is_cheapest' => false,
                 ];
             } catch (\Exception $e) {
-                $this->logger->error('Provider failed', [
-                    'provider' => $provider->getName(),
-                    'error' => $e->getMessage(),
-                    'response_time_ms' => $provider->getLastResponseTimeMs(),
-                ]);
-
-                $errors[] = [
-                    'provider' => $provider->getName(),
-                    'error' => $e->getMessage(),
-                ];
+                $errors[] = $this->providerError($provider, $e, $response);
             }
         }
 
@@ -97,6 +100,30 @@ class QuoteService
             'quotes' => $quotes,
             'errors' => $errors,
         ];
+    }
+
+    /**
+     * Log a provider failure and return its entry for the "errors" list.
+     *
+     * @return array{provider: string, error: string}
+     */
+    private function providerError(ProviderInterface $provider, \Exception $e, ?ResponseInterface $response = null): array
+    {
+        $this->logger->error('Provider failed', [
+            'provider' => $provider->getName(),
+            'error' => $e->getMessage(),
+            'response_time_ms' => $response ? $this->responseTimeMs($response) : null,
+        ]);
+
+        return [
+            'provider' => $provider->getName(),
+            'error' => $e->getMessage(),
+        ];
+    }
+
+    private function responseTimeMs(ResponseInterface $response): float
+    {
+        return round(($response->getInfo('total_time') ?? 0) * 1000, 2);
     }
 
     private function calculateAge(string $birthday): int

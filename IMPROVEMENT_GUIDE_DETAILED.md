@@ -25,15 +25,17 @@ Integration testing means testing how different parts of your application work t
 public function testCalculateReturnsQuotes(): void
 {
     $client = static::createClient();
-    $client->request('POST', '/api/v1/calculate', [
-        'json' => [
-            'driver_birthday' => '1990-01-01',
-            'car_type' => 'suv',
-            'car_use' => 'privado'
-        ]
+    // Replace the HTTP client with a MockHttpClient here, so the test does not
+    // depend on the simulated delays and random errors of the providers.
+    $client->jsonRequest('POST', '/api/v1/calculate', [
+        'driver_birthday' => '1990-01-01',
+        'car_type' => 'suv',
+        'car_use' => 'privado',
     ]);
     $this->assertResponseIsSuccessful();
-    $this->assertJsonContains(['quotes' => []]);
+
+    $data = json_decode($client->getResponse()->getContent(), true);
+    $this->assertCount(2, $data['quotes']);
 }
 ```
 
@@ -95,11 +97,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
       - name: Install PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: '8.4'
       - run: composer install --no-interaction
       - run: vendor/bin/phpstan analyse src --level=max
       - run: vendor/bin/phpunit
@@ -202,6 +204,7 @@ Symfony 6.4+ offers features like request mapping, validation via attributes, an
 - Define DTOs with validation attributes.
 - Use attribute-based mapping in controllers (e.g., `#[MapRequestPayload]`).
 - Let Symfony handle validation and conversion automatically.
+- Inject tagged services with `#[AutowireIterator]` instead of declaring them in `services.yaml`.
 
 **Example:**
 ```php
@@ -223,6 +226,26 @@ class CalculateRequest
 public function calculate(#[MapRequestPayload] CalculateRequest $data) { /* ... */ }
 ```
 
+**Example (iterable injection via attributes):**
+```php
+use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+
+// Every class implementing the interface gets the tag automatically
+#[AutoconfigureTag('app.provider')]
+interface ProviderInterface { /* ... */ }
+
+class QuoteService
+{
+    public function __construct(
+        #[AutowireIterator('app.provider')]
+        private readonly iterable $providers,
+    ) {
+    }
+}
+```
+This removes the `app.provider` tags and the `!tagged_iterator` argument from `config/services.yaml`. Scalars such as `$providerBaseUrl` can use `#[Autowire(param: 'provider_base_url')]`.
+
 **Best practices:**
 - Use attributes for all new request/response DTOs.
 - Refactor old controllers to use these features over time.
@@ -241,26 +264,20 @@ OpenAPI (Swagger) is a standard for describing REST APIs. Tools like NelmioApiDo
 
 **How to do it:**
 - Install NelmioApiDocBundle (Symfony) or similar.
-- Annotate your controllers and DTOs with OpenAPI annotations.
+- Describe your controllers and DTOs with OpenAPI PHP attributes (`#[OA\...]`), replacing the long controller comments.
 - Generate and publish the docs (e.g., at `/api/doc`).
 
 **Example:**
 ```php
-/**
- * @OA\Post(
- *     path="/api/v1/calculate",
- *     @OA\RequestBody(
- *         required=true,
- *         @OA\JsonContent(
- *             required={"driver_birthday","car_type","car_use"},
- *             @OA\Property(property="driver_birthday", type="string"),
- *             @OA\Property(property="car_type", type="string"),
- *             @OA\Property(property="car_use", type="string")
- *         )
- *     ),
- *     @OA\Response(response=200, description="Quotes response")
- * )
- */
+use App\DTO\Request\QuoteRequestDTO;
+use App\DTO\Response\CalculateResponseDTO;
+use Nelmio\ApiDocBundle\Attribute\Model;
+use OpenApi\Attributes as OA;
+
+#[Route('/v1/calculate', name: 'api_calculate', methods: ['POST'])]
+#[OA\RequestBody(required: true, content: new Model(type: QuoteRequestDTO::class))]
+#[OA\Response(response: 200, description: 'Quotes response', content: new Model(type: CalculateResponseDTO::class))]
+#[OA\Response(response: 400, description: 'Validation error')]
 ```
 
 **Best practices:**
@@ -324,6 +341,60 @@ it('submits the form and shows results', () => {
 
 ---
 
+## 9. Provider Implementation Consistency
+
+**What is it?**
+The review mentions "an important inconsistency in the implementation of providers" without giving details. The most likely cause: `ProviderAJson` and `ProviderBXml` call `parent::__construct($httpClient, $logger)`, but `AbstractProvider` only accepts `$httpClient`.
+
+**Why is it important?**
+- PHP silently discards the extra argument, so the injected logger is never used.
+- The contract between the parent and child classes is misleading, and a future change to the parent constructor could break the providers at runtime.
+
+**How to do it:**
+- Decide where logging belongs. `QuoteService` already logs every provider call, so the simplest fix is to remove `$logger` from the providers.
+- Move the duplicated `$providerBaseUrl` handling to `AbstractProvider`.
+- Add PHPStan (see section 3), which reports this kind of mismatch.
+
+**Example:**
+```php
+abstract class AbstractProvider implements ProviderInterface
+{
+    protected readonly string $baseUrl;
+
+    public function __construct(
+        protected readonly HttpClientInterface $httpClient,
+        #[Autowire(param: 'provider_base_url')] string $providerBaseUrl,
+    ) {
+        $this->baseUrl = rtrim($providerBaseUrl, '/');
+    }
+}
+// ProviderAJson and ProviderBXml no longer need their own constructor
+```
+
+**Best practices:**
+- Keep one constructor contract for all providers.
+- Cover each provider with tests for its request format, response parsing and error cases.
+
+---
+
+## Status and Suggested Order (2026-12-23)
+
+Tests go first, so that they protect the rest of the changes.
+
+| Order | Area | Section | Status |
+|---|---|---|---|
+| 1 | Integration tests | 1 | Partial: `QuoteService` has 3 tests; the endpoint has none |
+| 2 | Remove legacy code | 2 | Pending: `ProviderService` and its 15 tests |
+| 3 | Provider consistency | 9 | Pending |
+| 4 | Request mapping and iterable attributes | 6 | Pending |
+| 5 | Separate layers and mocks | 4 | Pending: `ProviderController` (simulation) sits next to `ApiController` |
+| 6 | CI and PHPStan | 3 | Pending: only ESLint is set up |
+| 7 | OpenAPI | 7 | Pending |
+| 8 | Frontend E2E and Prettier | 8 | Partial: 20 unit tests and ESLint are done |
+| - | Robustness | 5 | Partial: 10 s limit, HTTP 500 and timeout tests are done; more edge cases pending |
+
+---
+
 ## Summary Table
 
 | Feedback Area         | What to Change                | Why/Best Practice                        |
@@ -336,6 +407,7 @@ it('submits the form and shows results', () => {
 | Symfony features      | Use modern request mapping    | Less boilerplate, more power             |
 | API docs              | Add OpenAPI/Swagger           | Self-documenting, easier for consumers   |
 | Frontend quality      | Add tests, linting            | Reliable, maintainable UI                |
+| Provider consistency  | Unify provider constructors   | No silently ignored dependencies         |
 
 ---
 

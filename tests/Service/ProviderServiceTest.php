@@ -13,7 +13,7 @@ class ProviderServiceTest extends TestCase
 {
     private function createMockHttpClient(array $responses): HttpClientInterface
     {
-        $httpClient = $this->createMock(HttpClientInterface::class);
+        $httpClient = $this->createStub(HttpClientInterface::class);
         
         $httpClient->method('request')
             ->willReturnCallback(function ($method, $url) use ($responses) {
@@ -26,12 +26,12 @@ class ProviderServiceTest extends TestCase
 
     private function createMockLogger(): LoggerInterface
     {
-        return $this->createMock(LoggerInterface::class);
+        return $this->createStub(LoggerInterface::class);
     }
 
     private function createJsonResponse(int $price): ResponseInterface
     {
-        $response = $this->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(200);
         $response->method('toArray')->willReturn(['price' => $price . ' EUR']);
         return $response;
@@ -39,7 +39,7 @@ class ProviderServiceTest extends TestCase
 
     private function createXmlResponse(float $price): ResponseInterface
     {
-        $response = $this->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getContent')->willReturn(
             "<?xml version=\"1.0\"?><RespuestaCotizacion><Precio>{$price}</Precio><Moneda>EUR</Moneda></RespuestaCotizacion>"
@@ -323,7 +323,7 @@ class ProviderServiceTest extends TestCase
 
     public function testProviderErrorIsHandled(): void
     {
-        $errorResponse = $this->createMock(ResponseInterface::class);
+        $errorResponse = $this->createStub(ResponseInterface::class);
         $errorResponse->method('getStatusCode')->willReturn(500);
         
         $responses = [
@@ -331,7 +331,7 @@ class ProviderServiceTest extends TestCase
             'provider-b' => $this->createXmlResponse(300),
         ];
         
-        $httpClient = $this->createMock(HttpClientInterface::class);
+        $httpClient = $this->createStub(HttpClientInterface::class);
         $httpClient->method('request')
             ->willReturnCallback(function ($method, $url) use ($responses) {
                 $providerKey = str_contains($url, 'provider-a') ? 'provider-a' : 'provider-b';
@@ -358,7 +358,7 @@ class ProviderServiceTest extends TestCase
     public function testDriverMustBeAtLeast18(): void
     {
         $service = new ProviderService(
-            $this->createMock(HttpClientInterface::class),
+            $this->createStub(HttpClientInterface::class),
             $this->createMockLogger(),
             false
         );
@@ -378,7 +378,7 @@ class ProviderServiceTest extends TestCase
     public function testMissingRequiredFieldsThrowsException(): void
     {
         $service = new ProviderService(
-            $this->createMock(HttpClientInterface::class),
+            $this->createStub(HttpClientInterface::class),
             $this->createMockLogger(),
             false
         );
